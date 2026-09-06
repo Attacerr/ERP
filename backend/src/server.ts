@@ -1,9 +1,18 @@
+import cors from "cors";
 import express from "express";
 import { config } from "./config";
+import { requireAuth } from "./middleware/auth";
+import { errorHandler } from "./middleware/errorHandler";
+import { invitesRouter } from "./routes/invites";
+import { meRouter } from "./routes/me";
+import { organizationsRouter } from "./routes/organizations";
 import { supabase } from "./supabase";
 
 const app = express();
 
+// The API authenticates with bearer tokens (no cookies), so permissive CORS
+// is safe and lets the Expo web build call it during development.
+app.use(cors());
 app.use(express.json());
 
 app.get("/health", (_request, response) => {
@@ -16,7 +25,9 @@ app.get("/health", (_request, response) => {
 app.get("/health/supabase", async (_request, response) => {
   const { error } = await supabase.from("_health_check").select("*").limit(1);
 
-  if (error && error.code !== "42P01") {
+  // A missing table still proves Supabase answered: 42P01 from Postgres,
+  // PGRST205 from newer PostgREST versions.
+  if (error && error.code !== "42P01" && error.code !== "PGRST205") {
     response.status(503).json({
       status: "error",
       message: "Supabase is not reachable",
@@ -26,6 +37,18 @@ app.get("/health/supabase", async (_request, response) => {
 
   response.json({ status: "ok" });
 });
+
+app.use("/me", requireAuth, meRouter);
+app.use("/organizations", requireAuth, organizationsRouter);
+app.use("/invites", requireAuth, invitesRouter);
+
+app.use((_request, response) => {
+  response
+    .status(404)
+    .json({ error: { code: "not_found", message: "Route not found" } });
+});
+
+app.use(errorHandler);
 
 app.listen(config.port, () => {
   console.log(`API server listening on port ${config.port}`);
