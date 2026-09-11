@@ -31,6 +31,8 @@ export function TextField({ label, error, hint, style, onFocus, onBlur, ...props
           styles.input,
           focused && styles.inputFocused,
           error ? styles.inputError : null,
+          props.editable === false && styles.inputDisabled,
+          props.multiline && styles.multiline,
           style,
         ]}
       />
@@ -62,6 +64,15 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: colors.danger,
+  },
+  inputDisabled: {
+    backgroundColor: colors.surfaceMuted,
+    color: colors.textMuted,
+  },
+  multiline: {
+    minHeight: 96,
+    paddingTop: spacing.md,
+    textAlignVertical: 'top',
   },
   error: {
     fontSize: 13,

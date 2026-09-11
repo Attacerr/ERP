@@ -17,6 +17,9 @@ interface SelectFieldProps {
   onChange: (value: string) => void;
   placeholder?: string;
   error?: string;
+  disabled?: boolean;
+  /** Shows a "Clear" action for optional fields. */
+  onClear?: () => void;
 }
 
 export function SelectField({
@@ -26,6 +29,8 @@ export function SelectField({
   onChange,
   placeholder = 'Select…',
   error,
+  disabled = false,
+  onClear,
 }: SelectFieldProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -52,13 +57,19 @@ export function SelectField({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         onPress={() => setOpen(true)}
-        style={[styles.trigger, error ? styles.triggerError : null]}
+        style={[
+          styles.trigger,
+          error ? styles.triggerError : null,
+          disabled && styles.triggerDisabled,
+        ]}
       >
         <Text style={[styles.triggerText, !selected && styles.placeholder]}>
           {selected ? selected.label : placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={colors.textMuted} />
+        {disabled ? null : <Ionicons name="chevron-down" size={18} color={colors.textMuted} />}
       </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -66,9 +77,23 @@ export function SelectField({
         <SafeAreaView style={styles.modal} edges={['top', 'bottom']}>
           <View style={styles.modalHeader}>
             <Text style={typography.heading}>{label}</Text>
-            <Pressable accessibilityRole="button" onPress={close} hitSlop={12}>
-              <Text style={styles.done}>Done</Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              {onClear && value ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    onClear();
+                    close();
+                  }}
+                  hitSlop={12}
+                >
+                  <Text style={styles.clear}>Clear</Text>
+                </Pressable>
+              ) : null}
+              <Pressable accessibilityRole="button" onPress={close} hitSlop={12}>
+                <Text style={styles.done}>Done</Text>
+              </Pressable>
+            </View>
           </View>
           <TextInput
             value={query}
@@ -131,6 +156,9 @@ const styles = StyleSheet.create({
   triggerError: {
     borderColor: colors.danger,
   },
+  triggerDisabled: {
+    backgroundColor: colors.surfaceMuted,
+  },
   triggerText: {
     fontSize: 16,
     color: colors.text,
@@ -152,6 +180,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.lg,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: spacing.xl,
+  },
+  clear: {
+    fontSize: 16,
+    color: colors.danger,
   },
   done: {
     fontSize: 16,

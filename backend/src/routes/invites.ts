@@ -1,7 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
 import { badRequest, conflict, notFound } from "../lib/errors";
-import { toOrganization, type OrganizationRole, type OrganizationRow } from "../lib/models";
+import {
+  organizationColumns,
+  toOrganization,
+  type OrganizationRole,
+  type OrganizationRow,
+} from "../lib/models";
 import { getAuth } from "../middleware/auth";
 import { supabase } from "../supabase";
 
@@ -42,7 +47,7 @@ invitesRouter.post("/accept", async (request, response) => {
 
   const { data: organization, error: organizationError } = await supabase
     .from("organizations")
-    .select("id, name, country_code, currency_code, vat_number, created_at")
+    .select(organizationColumns)
     .eq("id", data.organization_id)
     .single<OrganizationRow>();
 
