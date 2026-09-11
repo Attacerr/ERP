@@ -47,6 +47,16 @@ export function requireMembership(...roles: OrganizationRole[]) {
   };
 }
 
+/** Use after `requireMembership()` to restrict a route to some roles. */
+export function requireRole(...roles: OrganizationRole[]) {
+  return (request: Request, _response: Response, next: NextFunction) => {
+    if (!roles.includes(getMembership(request).role)) {
+      throw forbidden();
+    }
+    next();
+  };
+}
+
 export function getMembership(request: Request) {
   if (!request.membership) {
     throw forbidden();

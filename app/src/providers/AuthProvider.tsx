@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api, ApiError, getErrorMessage } from '@/lib/api';
+import { queryClient } from '@/lib/queryClient';
 import { supabase } from '@/lib/supabase';
 import type { Account, Membership } from '@/lib/types';
 
@@ -79,6 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionRef.current = session;
 
       if (!session) {
+        // Never show cached data from the previous user.
+        queryClient.clear();
         setState({ status: 'signedOut', session: null, account: null, error: null });
         return;
       }

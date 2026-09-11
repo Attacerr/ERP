@@ -1,46 +1,57 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Share, StyleSheet, Text, View } from 'react-native';
 import { RoleBadge } from '@/components/RoleBadge';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Screen } from '@/components/ui/Screen';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { TextField } from '@/components/ui/TextField';
-import { useApiQuery } from '@/hooks/useApiQuery';
 import { api, getErrorMessage } from '@/lib/api';
-import { roleLabels, type Invite } from '@/lib/types';
+import { queryKeys } from '@/lib/queryClient';
+import { canManage, roleLabels, type Invite } from '@/lib/types';
 import { isEmail } from '@/lib/validation';
 import { useMembership } from '@/providers/AuthProvider';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, spacing, typography } from '@/theme';
 
 export default function TeamScreen() {
   const { organization, role } = useMembership();
-  const canInvite = role === 'owner' || role === 'admin';
+  const canInvite = canManage(role);
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
 
-  const members = useApiQuery(() => api.listMembers(organization.id), [organization.id]);
-  const invites = useApiQuery(
-    async () => (canInvite ? api.listInvites(organization.id) : { invites: [] }),
-    [organization.id, canInvite],
-  );
+  const members = useQuery({
+    queryKey: queryKeys.members(organization.id),
+    queryFn: () => api.listMembers(organization.id),
+  });
+  const invites = useQuery({
+    queryKey: queryKeys.invites(organization.id),
+    queryFn: () => api.listInvites(organization.id),
+    enabled: canInvite,
+  });
 
-  const refresh = () => {
-    void members.refresh();
-    void invites.refresh();
+  const setInvites = (update: (current: Invite[]) => Invite[]) =>
+    queryClient.setQueryData<{ invites: Invite[] }>(queryKeys.invites(organization.id), (data) => ({
+      invites: update(data?.invites ?? []),
+    }));
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await Promise.all([members.refetch(), canInvite ? invites.refetch() : null]);
+    setRefreshing(false);
   };
 
   return (
-    <Screen edges={['top']} refreshing={members.refreshing} onRefresh={refresh}>
-      <View style={styles.header}>
-        <Text style={typography.title}>Team</Text>
-        <Text style={styles.subtitle}>People with access to {organization.name}.</Text>
-      </View>
+    <Screen edges={['bottom']} refreshing={refreshing} onRefresh={refresh}>
+      <Text style={styles.subtitle}>People with access to {organization.name}.</Text>
 
       <Card>
         <Text style={typography.heading}>Members</Text>
-        {members.loading ? (
+        {members.isPending ? (
           <ActivityIndicator />
-        ) : members.error ? (
-          <Banner message={members.error} />
+        ) : members.isError ? (
+          <Banner message={getErrorMessage(members.error)} />
         ) : (
           members.data?.members.map((member) => (
             <View key={member.id} style={styles.row}>
@@ -64,11 +75,7 @@ export default function TeamScreen() {
           <InviteForm
             organizationId={organization.id}
             canInviteAdmins={role === 'owner'}
-            onCreated={(invite) =>
-              invites.setData((current) => ({
-                invites: [invite, ...(current?.invites ?? [])],
-              }))
-            }
+            onCreated={(invite) => setInvites((current) => [invite, ...current])}
           />
 
           {invites.data && invites.data.invites.length > 0 ? (
@@ -81,20 +88,23 @@ export default function TeamScreen() {
                   organizationName={organization.name}
                   onRevoke={async () => {
                     await api.revokeInvite(organization.id, invite.id);
-                    invites.setData((current) => ({
-                      invites: (current?.invites ?? []).filter((item) => item.id !== invite.id),
-                    }));
+                    setInvites((current) => current.filter((item) => item.id !== invite.id));
                   }}
                 />
               ))}
             </Card>
           ) : null}
-          {invites.error ? <Banner message={invites.error} /> : null}
+          {invites.isError ? <Banner message={getErrorMessage(invites.error)} /> : null}
         </>
       ) : null}
     </Screen>
   );
 }
+
+const inviteRoleOptions = (['member', 'admin'] as const).map((value) => ({
+  value,
+  label: roleLabels[value],
+}));
 
 interface InviteFormProps {
   organizationId: string;
@@ -138,24 +148,11 @@ function InviteForm({ organizationId, canInviteAdmins, onCreated }: InviteFormPr
       </Text>
 
       {canInviteAdmins ? (
-        <View style={styles.segmented} accessibilityRole="radiogroup">
-          {(['member', 'admin'] as const).map((option) => {
-            const selected = inviteRole === option;
-            return (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setInviteRole(option)}
-                style={[styles.segment, selected && styles.segmentSelected]}
-              >
-                <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                  {roleLabels[option]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <SegmentedControl
+          options={inviteRoleOptions}
+          value={inviteRole}
+          onChange={setInviteRole}
+        />
       ) : null}
 
       <TextField
@@ -239,10 +236,6 @@ function InviteRow({ invite, organizationName, onRevoke }: InviteRowProps) {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: spacing.xs,
-    marginTop: spacing.md,
-  },
   subtitle: {
     fontSize: 15,
     lineHeight: 21,
@@ -273,29 +266,6 @@ const styles = StyleSheet.create({
   rowTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.text,
-  },
-  segmented: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
-    padding: 3,
-  },
-  segment: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  segmentSelected: {
-    backgroundColor: colors.surface,
-  },
-  segmentText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  segmentTextSelected: {
     color: colors.text,
   },
   invite: {

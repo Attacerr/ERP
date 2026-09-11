@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { RoleBadge } from '@/components/RoleBadge';
 import { Button } from '@/components/ui/Button';
@@ -8,18 +9,18 @@ import { useAuth, useMembership } from '@/providers/AuthProvider';
 import { colors, spacing, typography } from '@/theme';
 
 // Placeholder until the dashboard is built. Lists the upcoming MVP modules.
-const upcoming = [
-  'Customers & products',
-  'Quotes',
-  'Invoices & payments',
-  'Expenses',
-  'Dashboard',
-];
+const upcoming = ['Quotes', 'Invoices & payments', 'Expenses', 'Dashboard'];
 
 export default function HomeScreen() {
-  const { account, signOut } = useAuth();
+  const { account } = useAuth();
   const { organization, role } = useMembership();
   const firstName = account?.profile.fullName.split(' ')[0];
+  const address = [
+    organization.addressLine1,
+    [organization.postalCode, organization.city].filter(Boolean).join(' '),
+  ]
+    .filter(Boolean)
+    .join(', ');
 
   return (
     <Screen edges={['top']}>
@@ -35,7 +36,35 @@ export default function HomeScreen() {
         </View>
         <Detail label="Country" value={countryName(organization.countryCode)} />
         <Detail label="Currency" value={organization.currencyCode} />
-        <Detail label="VAT / company no." value={organization.vatNumber ?? '—'} />
+        {address ? <Detail label="Address" value={address} /> : null}
+        <Button
+          title="Organization settings"
+          variant="ghost"
+          compact
+          onPress={() => router.push('/settings')}
+        />
+      </Card>
+
+      <Card>
+        <Text style={typography.heading}>Quick actions</Text>
+        <View style={styles.actions}>
+          <View style={styles.action}>
+            <Button
+              title="New customer"
+              variant="secondary"
+              compact
+              onPress={() => router.push('/customers/new')}
+            />
+          </View>
+          <View style={styles.action}>
+            <Button
+              title="New product"
+              variant="secondary"
+              compact
+              onPress={() => router.push('/products/new')}
+            />
+          </View>
+        </View>
       </Card>
 
       <Card>
@@ -47,8 +76,6 @@ export default function HomeScreen() {
           </View>
         ))}
       </Card>
-
-      <Button title="Sign out" variant="secondary" onPress={signOut} />
     </Screen>
   );
 }
@@ -89,6 +116,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     flexShrink: 1,
     textAlign: 'right',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  action: {
+    flex: 1,
   },
   upcomingRow: {
     flexDirection: 'row',

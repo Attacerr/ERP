@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  organizationColumns,
   toOrganization,
   toProfile,
   type OrganizationRole,
@@ -43,7 +44,7 @@ meRouter.get("/", async (request, response) => {
     supabase
       .from("organization_members")
       .select(
-        "role, organization:organizations(id, name, country_code, currency_code, vat_number, created_at)",
+        `role, organization:organizations(${organizationColumns})`,
       )
       .eq("user_id", userId)
       .order("created_at"),

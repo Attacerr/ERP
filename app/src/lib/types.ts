@@ -13,7 +13,15 @@ export interface Organization {
   name: string;
   countryCode: string;
   currencyCode: string;
-  vatNumber: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  postalCode: string | null;
+  city: string | null;
+  email: string | null;
+  phone: string | null;
+  paymentInstructions: string | null;
+  defaultPaymentTermsDays: number;
+  quoteValidityDays: number;
   createdAt: string;
 }
 
@@ -50,3 +58,65 @@ export const roleLabels: Record<OrganizationRole, string> = {
   admin: 'Admin',
   member: 'Member',
 };
+
+export const canManage = (role: OrganizationRole) => role === 'owner' || role === 'admin';
+
+// --- Lists -------------------------------------------------------------------
+
+export type RecordStatus = 'active' | 'archived';
+
+export interface ListParams {
+  q?: string;
+  status?: RecordStatus;
+  limit?: number;
+  offset?: number;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextOffset: number | null;
+}
+
+// --- Master data -------------------------------------------------------------
+
+/** Customers and suppliers share the same shape. */
+export interface Party {
+  id: string;
+  name: string;
+  contactName: string | null;
+  email: string | null;
+  phone: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  postalCode: string | null;
+  city: string | null;
+  countryCode: string | null;
+  notes: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PartyInput = Omit<Party, 'id' | 'archivedAt' | 'createdAt' | 'updatedAt'>;
+
+export type PartyKind = 'customers' | 'suppliers';
+
+export type ProductKind = 'product' | 'service';
+
+export interface Product {
+  id: string;
+  kind: ProductKind;
+  name: string;
+  description: string | null;
+  unit: string;
+  /** Price in minor units (e.g. øre/cents) of the organization currency. */
+  unitPriceMinor: number;
+  sku: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ProductInput = Omit<Product, 'id' | 'archivedAt' | 'createdAt' | 'updatedAt'>;
+
+export type OrganizationSettingsInput = Omit<Organization, 'id' | 'createdAt'>;

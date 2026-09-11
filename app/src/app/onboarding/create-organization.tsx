@@ -21,7 +21,6 @@ export default function CreateOrganizationScreen() {
   const [name, setName] = useState('');
   const [countryCode, setCountryCode] = useState<string | null>(null);
   const [currencyCode, setCurrencyCode] = useState<string | null>(null);
-  const [vatNumber, setVatNumber] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -61,7 +60,6 @@ export default function CreateOrganizationScreen() {
         name: name.trim(),
         countryCode,
         currencyCode,
-        vatNumber: vatNumber.trim() || undefined,
       });
       // Switches the auth status to "ready", which routes into the app.
       await refreshAccount();
@@ -111,15 +109,6 @@ export default function CreateOrganizationScreen() {
         onChange={setCurrencyCode}
         placeholder="Select currency"
         error={errors.currencyCode}
-      />
-      <TextField
-        label="VAT / company number (optional)"
-        value={vatNumber}
-        onChangeText={setVatNumber}
-        placeholder="e.g. DK12345678"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={40}
       />
     </Screen>
   );
