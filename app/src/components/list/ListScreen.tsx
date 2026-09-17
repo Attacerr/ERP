@@ -92,6 +92,7 @@ export function ListScreen<T>({
         </View>
       ) : (
         <FlatList
+          testID="record-list"
           data={items}
           keyExtractor={keyExtractor}
           renderItem={({ item }) => renderItem(item)}
