@@ -5,8 +5,10 @@ import { optionalEmail, optionalText, toColumns } from "../../lib/validation";
 import { getAuth } from "../../middleware/auth";
 import { getMembership, requireMembership, requireRole } from "../../middleware/organization";
 import { supabase } from "../../supabase";
+import { invoicesRouter } from "./invoices";
 import { createPartyRouter } from "./parties";
 import { productsRouter } from "./products";
+import { quotesRouter } from "./quotes";
 import { teamRouter } from "./team";
 
 export const organizationsRouter = Router();
@@ -126,3 +128,5 @@ organizationRouter.use("/", teamRouter);
 organizationRouter.use("/customers", createPartyRouter("customers", "Customer"));
 organizationRouter.use("/suppliers", createPartyRouter("suppliers", "Supplier"));
 organizationRouter.use("/products", productsRouter);
+organizationRouter.use("/quotes", quotesRouter);
+organizationRouter.use("/invoices", invoicesRouter);

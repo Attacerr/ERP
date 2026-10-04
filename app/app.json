@@ -24,7 +24,9 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      "expo-sharing",
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "erp"
   }

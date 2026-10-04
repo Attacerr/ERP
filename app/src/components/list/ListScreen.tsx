@@ -32,6 +32,10 @@ interface ListScreenProps<T> {
   onEmptyAction?: () => void;
   /** Extra filters rendered under the search bar. */
   filters?: ReactNode;
+  /** Shows the Active / Archived toggle (master data). Default true. */
+  archiveToggle?: boolean;
+  /** Treats the list as filtered (e.g. a status chip is selected). */
+  filterActive?: boolean;
 }
 
 /**
@@ -49,6 +53,8 @@ export function ListScreen<T>({
   emptyActionTitle,
   onEmptyAction,
   filters,
+  archiveToggle = true,
+  filterActive = false,
 }: ListScreenProps<T>) {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<RecordStatus>('active');
@@ -73,13 +79,15 @@ export function ListScreen<T>({
     setRefreshing(false);
   };
 
-  const filtered = q !== '' || status === 'archived';
+  const filtered = q !== '' || status === 'archived' || filterActive;
 
   return (
     <View style={styles.container}>
       <View style={styles.toolbar}>
         <SearchBar value={search} onChangeText={setSearch} placeholder={searchPlaceholder} />
-        <SegmentedControl options={statusOptions} value={status} onChange={setStatus} />
+        {archiveToggle ? (
+          <SegmentedControl options={statusOptions} value={status} onChange={setStatus} />
+        ) : null}
         {filters}
       </View>
 

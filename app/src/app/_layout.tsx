@@ -1,11 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ScreenError } from '@/components/ScreenError';
 import { queryClient } from '@/lib/queryClient';
 import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// Last-resort fallback if the providers or route guards themselves crash.
+export { ScreenError as ErrorBoundary };
 
 export default function RootLayout() {
   return (
