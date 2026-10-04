@@ -37,7 +37,7 @@ export class ApiError extends Error {
 type QueryValue = string | number | undefined;
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   query?: Record<string, QueryValue>;
   /** Use this token instead of reading the current session. */
@@ -51,7 +51,7 @@ function toQueryString(query: Record<string, QueryValue> = {}) {
   return params.length > 0 ? `?${params.join('&')}` : '';
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const accessToken =
     options.accessToken ?? (await supabase.auth.getSession()).data.session?.access_token;
 

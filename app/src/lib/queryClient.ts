@@ -28,4 +28,6 @@ export const queryKeys = {
   invites: (organizationId: string) => ['org', organizationId, 'invites'] as const,
   parties: (organizationId: string, kind: string) => ['org', organizationId, kind] as const,
   products: (organizationId: string) => ['org', organizationId, 'products'] as const,
+  quotes: (organizationId: string) => ['org', organizationId, 'quotes'] as const,
+  invoices: (organizationId: string) => ['org', organizationId, 'invoices'] as const,
 };

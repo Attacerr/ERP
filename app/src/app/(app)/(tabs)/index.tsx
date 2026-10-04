@@ -9,7 +9,14 @@ import { useAuth, useMembership } from '@/providers/AuthProvider';
 import { colors, spacing, typography } from '@/theme';
 
 // Placeholder until the dashboard is built. Lists the upcoming MVP modules.
-const upcoming = ['Quotes', 'Invoices & payments', 'Expenses', 'Dashboard'];
+const upcoming = ['Expenses', 'Dashboard'];
+
+const quickActions = [
+  { title: 'New quote', href: '/quotes/new' },
+  { title: 'New invoice', href: '/invoices/new' },
+  { title: 'New customer', href: '/customers/new' },
+  { title: 'New product', href: '/products/new' },
+] as const;
 
 export default function HomeScreen() {
   const { account } = useAuth();
@@ -48,22 +55,16 @@ export default function HomeScreen() {
       <Card>
         <Text style={typography.heading}>Quick actions</Text>
         <View style={styles.actions}>
-          <View style={styles.action}>
-            <Button
-              title="New customer"
-              variant="secondary"
-              compact
-              onPress={() => router.push('/customers/new')}
-            />
-          </View>
-          <View style={styles.action}>
-            <Button
-              title="New product"
-              variant="secondary"
-              compact
-              onPress={() => router.push('/products/new')}
-            />
-          </View>
+          {quickActions.map((action) => (
+            <View key={action.href} style={styles.action}>
+              <Button
+                title={action.title}
+                variant="secondary"
+                compact
+                onPress={() => router.push(action.href)}
+              />
+            </View>
+          ))}
         </View>
       </Card>
 
@@ -119,10 +120,12 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   action: {
-    flex: 1,
+    flexBasis: '47%',
+    flexGrow: 1,
   },
   upcomingRow: {
     flexDirection: 'row',

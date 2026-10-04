@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
+import { mapDatabaseError } from "../lib/dbErrors";
 import { HttpError } from "../lib/errors";
 
 export function errorHandler(
@@ -8,10 +9,12 @@ export function errorHandler(
   response: Response,
   _next: NextFunction,
 ) {
-  if (error instanceof HttpError) {
+  const httpError = error instanceof HttpError ? error : mapDatabaseError(error);
+
+  if (httpError) {
     response
-      .status(error.status)
-      .json({ error: { code: error.code, message: error.message } });
+      .status(httpError.status)
+      .json({ error: { code: httpError.code, message: httpError.message } });
     return;
   }
 
