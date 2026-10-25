@@ -23,6 +23,7 @@ const sections: { title: string; items: MenuItem[] }[] = [
       { title: 'Customers', icon: 'people-outline', href: '/customers' },
       { title: 'Suppliers', icon: 'storefront-outline', href: '/suppliers' },
       { title: 'Products & services', icon: 'pricetags-outline', href: '/products' },
+      { title: 'Expense categories', icon: 'folder-outline', href: '/expense-categories' },
     ],
   },
   {

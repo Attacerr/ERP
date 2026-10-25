@@ -27,7 +27,14 @@ export const fakeAuth = {
 export const makeSession = (userId = 'user-1'): Session =>
   ({ access_token: `token-${userId}`, user: { id: userId } }) as unknown as Session;
 
+export const fakeStorage = {
+  uploadToSignedUrl: jest.fn(async () => ({ data: { path: 'x' }, error: null })),
+};
+
 export const supabase = {
+  storage: {
+    from: jest.fn(() => fakeStorage),
+  },
   auth: {
     onAuthStateChange: jest.fn((listener: Listener) => {
       listeners.add(listener);

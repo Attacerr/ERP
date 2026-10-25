@@ -14,4 +14,9 @@ jest.mock('@/lib/supabase', () => require('./test-utils/fakeSupabase'));
 
 beforeEach(() => {
   require('./test-utils/fakeSupabase').fakeAuth.reset();
+  // Tests never touch the network: anything not mocked fails fast (and shows
+  // up as an error state) instead of trying to reach a real server.
+  globalThis.fetch = jest.fn(async () => {
+    throw new TypeError('Network request blocked in tests');
+  }) as unknown as typeof fetch;
 });

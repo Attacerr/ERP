@@ -23,7 +23,8 @@ interface ListScreenProps<T> {
   /** Base query key; search and status are appended to it. */
   queryKey: readonly unknown[];
   fetchPage: (params: Required<Pick<ListParams, 'status' | 'limit' | 'offset'>> & { q?: string }) => Promise<Page<T>>;
-  renderItem: (item: T) => ReactElement;
+  /** `items` is everything loaded so far, e.g. to show group headers. */
+  renderItem: (item: T, index: number, items: T[]) => ReactElement;
   keyExtractor: (item: T) => string;
   searchPlaceholder: string;
   emptyTitle: string;
@@ -103,7 +104,7 @@ export function ListScreen<T>({
           testID="record-list"
           data={items}
           keyExtractor={keyExtractor}
-          renderItem={({ item }) => renderItem(item)}
+          renderItem={({ item, index }) => renderItem(item, index, items)}
           ItemSeparatorComponent={ListSeparator}
           contentContainerStyle={styles.listContent}
           style={styles.list}

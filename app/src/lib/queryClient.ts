@@ -30,4 +30,9 @@ export const queryKeys = {
   products: (organizationId: string) => ['org', organizationId, 'products'] as const,
   quotes: (organizationId: string) => ['org', organizationId, 'quotes'] as const,
   invoices: (organizationId: string) => ['org', organizationId, 'invoices'] as const,
+  expenses: (organizationId: string) => ['org', organizationId, 'expenses'] as const,
+  expenseCategories: (organizationId: string) =>
+    ['org', organizationId, 'expense-categories'] as const,
+  /** Dashboard figures and the activity feed. */
+  dashboard: (organizationId: string) => ['org', organizationId, 'dashboard'] as const,
 };

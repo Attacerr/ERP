@@ -21,6 +21,7 @@ import {
   type LineRow,
   type PaymentRow,
 } from "../../lib/documents";
+import { recordActivity, type ActivityInput } from "../../lib/activity";
 import { notFound } from "../../lib/errors";
 import { ilikePattern, toPage } from "../../lib/pagination";
 import { getAuth } from "../../middleware/auth";
@@ -133,6 +134,31 @@ async function getInvoiceDetail(organizationId: string, invoiceId: unknown) {
   };
 }
 
+type InvoiceDetail = Awaited<ReturnType<typeof getInvoiceDetail>>;
+
+const invoiceName = (invoice: InvoiceDetail) =>
+  invoice.number ? `Invoice ${invoice.number}` : "Draft invoice";
+
+function logInvoice(
+  organizationId: string,
+  actorId: string,
+  invoice: InvoiceDetail,
+  kind: string,
+  summary: string,
+  amountMinor: number | null = invoice.totalMinor,
+) {
+  const entry: ActivityInput = {
+    organizationId,
+    actorId,
+    kind,
+    entityType: "invoice",
+    entityId: invoice.id,
+    summary,
+    amountMinor,
+  };
+  return recordActivity(entry);
+}
+
 async function saveInvoice(
   organizationId: string,
   userId: string,
@@ -162,6 +188,7 @@ invoicesRouter.post("/", async (request, response) => {
   const { userId } = getAuth(request);
   const { organizationId } = getMembership(request);
   const invoice = await saveInvoice(organizationId, userId, null, request.body);
+  await logInvoice(organizationId, userId, invoice, "invoice_created", `Draft invoice created for ${invoice.customer.name}`);
   response.status(201).json({ invoice });
 });
 
@@ -204,7 +231,9 @@ invoicesRouter.post("/:id/send", async (request, response) => {
   });
 
   if (error) throw error;
-  response.json({ invoice: await getInvoiceDetail(organizationId, request.params.id) });
+  const invoice = await getInvoiceDetail(organizationId, request.params.id);
+  await logInvoice(organizationId, getAuth(request).userId, invoice, "invoice_sent", `${invoiceName(invoice)} sent to ${invoice.customer.name}`);
+  response.json({ invoice });
 });
 
 invoicesRouter.post("/:id/void", requireRole("owner", "admin"), async (request, response) => {
@@ -220,7 +249,9 @@ invoicesRouter.post("/:id/void", requireRole("owner", "admin"), async (request, 
 
   if (error) throw error;
   if (!data) throw notFound("Invoice not found");
-  response.json({ invoice: await getInvoiceDetail(organizationId, request.params.id) });
+  const invoice = await getInvoiceDetail(organizationId, request.params.id);
+  await logInvoice(organizationId, getAuth(request).userId, invoice, "invoice_voided", `${invoiceName(invoice)} for ${invoice.customer.name} voided`);
+  response.json({ invoice });
 });
 
 invoicesRouter.post("/:id/payments", async (request, response) => {
@@ -239,7 +270,9 @@ invoicesRouter.post("/:id/payments", async (request, response) => {
   });
 
   if (error) throw error;
-  response.status(201).json({ invoice: await getInvoiceDetail(organizationId, request.params.id) });
+  const invoice = await getInvoiceDetail(organizationId, request.params.id);
+  await logInvoice(organizationId, userId, invoice, "payment_recorded", `Payment received for ${invoiceName(invoice)} from ${invoice.customer.name}`, input.amountMinor);
+  response.status(201).json({ invoice });
 });
 
 invoicesRouter.delete(
@@ -255,6 +288,8 @@ invoicesRouter.delete(
     });
 
     if (error) throw error;
-    response.json({ invoice: await getInvoiceDetail(organizationId, request.params.id) });
+    const invoice = await getInvoiceDetail(organizationId, request.params.id);
+    await logInvoice(organizationId, getAuth(request).userId, invoice, "payment_deleted", `Payment removed from ${invoiceName(invoice)}`, null);
+    response.json({ invoice });
   },
 );

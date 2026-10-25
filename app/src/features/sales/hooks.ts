@@ -23,7 +23,7 @@ export function useInvoice(id: string | undefined) {
   });
 }
 
-/** Refreshes every quote and invoice list and detail after a change. */
+/** Refreshes quote and invoice lists, details and the dashboard after a change. */
 export function useInvalidateSales() {
   const { organization } = useMembership();
   const queryClient = useQueryClient();
@@ -32,5 +32,6 @@ export function useInvalidateSales() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.quotes(organization.id) }),
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices(organization.id) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard(organization.id) }),
     ]);
 }
