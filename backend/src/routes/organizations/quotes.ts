@@ -21,6 +21,7 @@ import {
   type QuoteListRow,
   type QuoteRow,
 } from "../../lib/documents";
+import { recordActivity } from "../../lib/activity";
 import { notFound } from "../../lib/errors";
 import { ilikePattern, toPage } from "../../lib/pagination";
 import { getAuth } from "../../middleware/auth";
@@ -129,6 +130,15 @@ quotesRouter.post("/", async (request, response) => {
   const { userId } = getAuth(request);
   const { organizationId } = getMembership(request);
   const quote = await saveQuote(organizationId, userId, null, request.body);
+  await recordActivity({
+    organizationId,
+    actorId: userId,
+    kind: "quote_created",
+    entityType: "quote",
+    entityId: quote.id,
+    summary: `Quote ${quote.number} created for ${quote.customer.name}`,
+    amountMinor: quote.totalMinor,
+  });
   response.status(201).json({ quote });
 });
 
@@ -179,6 +189,8 @@ async function setStatus(organizationId: string, quoteId: string, status: "sent"
   if (!data) throw notFound("Quote not found");
 }
 
+const statusVerbs = { sent: "sent", accepted: "accepted", declined: "declined" } as const;
+
 const statusActions = {
   send: ["sent"],
   // A customer can accept or decline a quote that was never marked as sent
@@ -189,12 +201,27 @@ const statusActions = {
 
 for (const [action, steps] of Object.entries(statusActions)) {
   quotesRouter.post(`/:id/${action}`, async (request, response) => {
+    const { userId } = getAuth(request);
     const { organizationId } = getMembership(request);
     const quote = await getQuoteDetail(organizationId, request.params.id);
+    const finalStatus = steps[steps.length - 1];
+    const changed = quote.status !== finalStatus;
 
     for (const status of steps) {
       if (status === "sent" && quote.status !== "draft") continue;
       await setStatus(organizationId, quote.id, status);
+    }
+
+    if (changed) {
+      await recordActivity({
+        organizationId,
+        actorId: userId,
+        kind: `quote_${finalStatus}`,
+        entityType: "quote",
+        entityId: quote.id,
+        summary: `Quote ${quote.number} for ${quote.customer.name} ${statusVerbs[finalStatus]}`,
+        amountMinor: quote.totalMinor,
+      });
     }
 
     response.json({ quote: await getQuoteDetail(organizationId, quote.id) });
@@ -217,5 +244,14 @@ quotesRouter.post("/:id/convert", async (request, response) => {
     .single<InvoiceRow>();
 
   if (error) throw error;
+  await recordActivity({
+    organizationId,
+    actorId: userId,
+    kind: "invoice_created",
+    entityType: "invoice",
+    entityId: data.id,
+    summary: "Draft invoice created from an accepted quote",
+    amountMinor: Number(data.total_minor),
+  });
   response.status(201).json({ invoice: toInvoice(data) });
 });

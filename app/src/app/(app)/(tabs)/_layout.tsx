@@ -1,9 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { ScreenError } from '@/components/ScreenError';
+import { useOverdueCount } from '@/features/dashboard/hooks';
 import { colors } from '@/theme';
 
 export default function TabsLayout() {
+  const overdueCount = useOverdueCount();
+
   return (
     <Tabs
       // A crashing tab shows the fallback; the tab bar stays usable.
@@ -27,9 +30,18 @@ export default function TabsLayout() {
         name="sales"
         options={{
           title: 'Sales',
+          tabBarBadge: overdueCount > 0 ? overdueCount : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.danger },
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="document-text-outline" color={color} size={size} />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="expenses"
+        options={{
+          title: 'Expenses',
+          tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" color={color} size={size} />,
         }}
       />
       <Tabs.Screen

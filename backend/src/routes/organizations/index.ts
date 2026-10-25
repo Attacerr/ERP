@@ -5,6 +5,9 @@ import { optionalEmail, optionalText, toColumns } from "../../lib/validation";
 import { getAuth } from "../../middleware/auth";
 import { getMembership, requireMembership, requireRole } from "../../middleware/organization";
 import { supabase } from "../../supabase";
+import { dashboardRouter } from "./dashboard";
+import { expenseCategoriesRouter } from "./expenseCategories";
+import { expensesRouter } from "./expenses";
 import { invoicesRouter } from "./invoices";
 import { createPartyRouter } from "./parties";
 import { productsRouter } from "./products";
@@ -130,3 +133,6 @@ organizationRouter.use("/suppliers", createPartyRouter("suppliers", "Supplier"))
 organizationRouter.use("/products", productsRouter);
 organizationRouter.use("/quotes", quotesRouter);
 organizationRouter.use("/invoices", invoicesRouter);
+organizationRouter.use("/expense-categories", expenseCategoriesRouter);
+organizationRouter.use("/expenses", expensesRouter);
+organizationRouter.use("/", dashboardRouter);
