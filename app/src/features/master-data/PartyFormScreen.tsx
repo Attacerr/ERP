@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, TextInput } from 'react-native';
+import { ActivityIndicator, type TextInputInstance } from 'react-native';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { FormSection } from '@/components/ui/FormSection';
@@ -91,7 +91,7 @@ function PartyForm({
     toFormValues(party, defaultCountry),
   );
   const [formError, setFormError] = useState<string | null>(null);
-  const contactRef = useRef<TextInput>(null);
+  const contactRef = useRef<TextInputInstance>(null);
 
   const countryOptions = useMemo(
     () => countries.map((country) => ({ value: country.code, label: country.name })),

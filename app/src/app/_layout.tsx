@@ -1,9 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { SplashScreen, Stack } from 'expo-router';
+import { SplashScreen, Stack, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ScreenError } from '@/components/ScreenError';
 import { queryClient } from '@/lib/queryClient';
-import { AuthProvider, useAuth } from '@/providers/AuthProvider';
+import { AuthProvider, useAuth, type AuthStatus } from '@/providers/AuthProvider';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -33,13 +33,23 @@ function SplashScreenController() {
   return null;
 }
 
+/** Where each auth status belongs. */
+const homeFor: Record<AuthStatus, Href> = {
+  loading: '/sign-in',
+  signedOut: '/sign-in',
+  onboarding: '/onboarding',
+  error: '/connection-error',
+  ready: '/',
+};
+
 /**
  * Each section of the app is only reachable in the matching auth status.
- * When a guard turns false, the router redirects to the first available
- * screen, so the order below matters.
+ * Every top-level screen is guarded, so each guard says where to go instead:
+ * the screen that matches the current status.
  */
 function RootNavigator() {
   const { status } = useAuth();
+  const home = homeFor[status];
 
   return (
     <Stack
@@ -48,19 +58,19 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Protected guard={status === 'ready'}>
+      <Stack.Protected guard={status === 'ready'} redirectTo={home}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
 
-      <Stack.Protected guard={status === 'onboarding'}>
+      <Stack.Protected guard={status === 'onboarding'} redirectTo={home}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
 
-      <Stack.Protected guard={status === 'error'}>
+      <Stack.Protected guard={status === 'error'} redirectTo={home}>
         <Stack.Screen name="connection-error" />
       </Stack.Protected>
 
-      <Stack.Protected guard={status === 'loading' || status === 'signedOut'}>
+      <Stack.Protected guard={status === 'loading' || status === 'signedOut'} redirectTo={home}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
     </Stack>

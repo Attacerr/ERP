@@ -1,8 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
+import type { ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { ScreenError } from '@/components/ScreenError';
 import { useOverdueCount } from '@/features/dashboard/hooks';
 import { colors } from '@/theme';
+
+/** The tab bar passes theme colors (strings); icons don't accept numeric colors. */
+const tabIcon =
+  (name: ComponentProps<typeof Ionicons>['name']) =>
+  ({ color, size }: { color: ColorValue; size: number }) => (
+    <Ionicons name={name} color={typeof color === 'string' ? color : undefined} size={size} />
+  );
 
 export default function TabsLayout() {
   const overdueCount = useOverdueCount();
@@ -23,7 +32,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={color} size={size} />,
+          tabBarIcon: tabIcon('home-outline'),
         }}
       />
       <Tabs.Screen
@@ -32,23 +41,21 @@ export default function TabsLayout() {
           title: 'Sales',
           tabBarBadge: overdueCount > 0 ? overdueCount : undefined,
           tabBarBadgeStyle: { backgroundColor: colors.danger },
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="document-text-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('document-text-outline'),
         }}
       />
       <Tabs.Screen
         name="expenses"
         options={{
           title: 'Expenses',
-          tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" color={color} size={size} />,
+          tabBarIcon: tabIcon('wallet-outline'),
         }}
       />
       <Tabs.Screen
         name="more"
         options={{
           title: 'More',
-          tabBarIcon: ({ color, size }) => <Ionicons name="grid-outline" color={color} size={size} />,
+          tabBarIcon: tabIcon('grid-outline'),
         }}
       />
     </Tabs>
