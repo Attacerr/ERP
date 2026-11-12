@@ -9,6 +9,9 @@ export default function AppLayout() {
       // A crashing screen shows the fallback; the header stays usable.
       unstable_screenErrorBoundary={ScreenError}
       screenOptions={{
+        // iOS 26+ defaults to a translucent system header that content slides
+        // under; keep the solid header the screens are laid out for.
+        headerTransparent: false,
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.primary,

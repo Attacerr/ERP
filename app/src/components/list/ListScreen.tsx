@@ -134,7 +134,7 @@ export function ListScreen<T>({
             )
           }
           ListFooterComponent={
-            query.isFetchingNextPage ? <ActivityIndicator style={styles.footer} /> : null
+            query.isFetchingNextPage ? <ActivityIndicator style={styles.footer} /> : undefined
           }
         />
       )}

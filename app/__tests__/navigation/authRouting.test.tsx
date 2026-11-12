@@ -16,11 +16,8 @@ const getAccount = api.getAccount as jest.Mock;
 // screens the user lands on replaced by placeholders.
 const placeholder = (name: string) => () => <Text>{name}</Text>;
 
-// renderRouter() adds getPathname() & co. to the value render() returns, but
-// with @testing-library/react-native v14 that value is a Promise. Keep a
-// reference to it (for the router matchers) and await the render separately.
 async function renderApp() {
-  const router = renderRouter({
+  const router = await renderRouter({
     appDir: 'src/app',
     overrides: {
       '(auth)/sign-in': placeholder('Sign in screen'),
@@ -31,7 +28,6 @@ async function renderApp() {
       '(app)/(tabs)/more': placeholder('More screen'),
     },
   });
-  await router;
   return { router };
 }
 
@@ -40,12 +36,10 @@ beforeEach(() => {
 });
 
 it('shows sign in when there is no session', async () => {
-  await renderApp();
+  const { router } = await renderApp();
 
-  // Only the screen is asserted: on a cold start the guard renders sign in
-  // without rewriting the initial URL ("/"). Redirects (and URL changes)
-  // happen when a guard changes, see "returns to sign in after signing out".
   expect(await screen.findByText('Sign in screen')).toBeOnTheScreen();
+  expect(router).toHavePathname('/sign-in');
   expect(getAccount).not.toHaveBeenCalled();
 });
 
