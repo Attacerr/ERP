@@ -1,5 +1,11 @@
+import { createElement, type ReactNode } from 'react';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { api, ApiError, getErrorMessage, getFieldErrors } from '@/lib/api';
+import { AuthProvider, useAuth } from '@/providers/AuthProvider';
 import { fakeAuth, makeSession } from '../../test-utils/fakeSupabase';
+
+// Expo fills expoConfig from app.json in a real build; Jest has no manifest.
+jest.mock('expo-constants', () => ({ expoConfig: { version: '1.1.0' } }));
 
 const fetchMock = jest.fn();
 
@@ -25,6 +31,15 @@ describe('api requests', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('http://api.test/organizations/org-1/members');
     expect(init.headers.Authorization).toBe('Bearer token-user-7');
+  });
+
+  it('sends the app version', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { members: [] }));
+
+    await api.listMembers('org-1');
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.headers['X-App-Version']).toBe('1.1.0');
   });
 
   it('builds list query strings and skips empty values', async () => {
@@ -112,6 +127,25 @@ describe('api errors', () => {
 
     expect(error).toMatchObject({ status: 502, code: 'unknown_error' });
     expect(error.message).toBe('Request failed (502)');
+  });
+
+  it('switches the auth status to updateRequired on app_update_required', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(AuthProvider, null, children);
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe('signedOut'));
+
+    const message = 'This version of the app (1.1.0) is no longer supported.';
+    fetchMock.mockResolvedValue(
+      jsonResponse(426, { error: { code: 'app_update_required', message } }),
+    );
+
+    // Any call can get this answer, not only the account load.
+    const error = await act(() => api.listMembers('org-1').catch((e) => e));
+
+    expect(error).toMatchObject({ status: 426, code: 'app_update_required' });
+    expect(result.current.status).toBe('updateRequired');
+    expect(result.current.error).toBe(message);
   });
 
   it('has no field errors for non-API errors', () => {
