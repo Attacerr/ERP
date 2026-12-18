@@ -155,7 +155,8 @@
                 "required": [
                   "name",
                   "unitPriceMinor"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -385,7 +386,8 @@
                     "type": "string",
                     "maxLength": 64
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -834,7 +836,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -1119,7 +1122,8 @@
                     "type": "string",
                     "maxLength": 2000
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1625,7 +1629,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -1910,7 +1915,8 @@
                     "type": "string",
                     "maxLength": 2000
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }

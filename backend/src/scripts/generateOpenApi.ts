@@ -86,10 +86,35 @@ function stripKeys(value: Json): Json {
   return value;
 }
 
+/** Sets `additionalProperties: false` on every object schema, at every depth. */
+function closeObjects(value: Json): Json {
+  if (Array.isArray(value)) {
+    return value.map(closeObjects);
+  }
+  if (value !== null && typeof value === "object") {
+    const result: { [key: string]: Json } = {};
+    for (const [key, child] of Object.entries(value)) {
+      result[key] = closeObjects(child);
+    }
+    if (result.type === "object") {
+      result.additionalProperties = false;
+    }
+    return result;
+  }
+  return value;
+}
+
+// The two directions differ. The backend must keep accepting what older apps
+// send, while older apps must tolerate new fields in responses. So requests
+// are closed objects: a new optional field widens what is accepted (not a
+// break), while open request objects would make any newly typed field look
+// like a narrowing. Responses stay open.
+//
 // Requests are described by what clients send (io: "input"); without it zod
-// can't represent the transforms in optionalText. Responses use the default.
+// can't represent the transforms in optionalText, and it doesn't write
+// additionalProperties itself in that mode. Responses use the default.
 const requestSchema = (schema: z.ZodType) =>
-  stripKeys(z.toJSONSchema(schema, { target: "openapi-3.0", io: "input" }) as Json);
+  closeObjects(stripKeys(z.toJSONSchema(schema, { target: "openapi-3.0", io: "input" }) as Json));
 const responseSchema = (schema: z.ZodType) =>
   stripKeys(z.toJSONSchema(schema, { target: "openapi-3.0" }) as Json);
 
