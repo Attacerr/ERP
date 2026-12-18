@@ -45,3 +45,96 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  contract:
+    name: Contract
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - name: Generate current contract
+        run: npm run contract:generate -- "$RUNNER_TEMP/current.json"
+
+      # Every frozen file is an app version still in use. Compare them all,
+      # then fail if any of them reported a breaking change.
+      - name: Compare with frozen contracts
+        run: |
+          shopt -s nullglob
+          frozen_files=(contracts/*.json)
+          if [ ${#frozen_files[@]} -eq 0 ]; then
+            echo "::error::No frozen contracts found in backend/contracts/"
+            exit 1
+          fi
+
+          broken=()
+          for frozen in "${frozen_files[@]}"; do
+            version=$(basename "$frozen" .json)
+            echo "=== App version ${version#app-} ($frozen) ==="
+            if ! npx --yes openapi-diff@0.24.1 "$frozen" "$RUNNER_TEMP/current.json"; then
+              echo "::error file=backend/$frozen::Breaking change for app version ${version#app-}"
+              broken+=("${version#app-}")
+            fi
+          done
+
+          if [ ${#broken[@]} -gt 0 ]; then
+            echo "Breaking changes for app versions: ${broken[*]}"
+            exit 1
+          fi
+          echo "No breaking changes for any app version"
+
+  deploy:
+    name: Deploy
+    needs: [backend, app, contract]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Link Supabase project
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.PRODUCTION_PROJECT_ID }}
+        run: npx --yes supabase@3.7.0 link --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Apply database migrations
+        run: npx --yes supabase@3.7.0 db push --remote --yes
+
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+
+      - name: Smoke test
+        env:
+          HEALTH_URL: https://erp-bryy.onrender.com/health/supabase
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent --max-time 10 "$HEALTH_URL" | grep -q '"status":"ok"'; then
+              echo "Backend and Supabase are healthy"
+              exit 0
+            fi
+            echo "Not healthy yet (attempt $attempt/40), retrying in 15 seconds"
+            sleep 15
+          done
+          echo "Backend did not report healthy within 10 minutes"
+          exit 1
+

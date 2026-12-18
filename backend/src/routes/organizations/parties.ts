@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { z } from "zod";
+import { partySchema, partyUpdateSchema } from "../../lib/contracts";
 import { partyColumns, toParty, type PartyRow } from "../../lib/models";
 import {
   getRecord,
@@ -10,24 +10,11 @@ import {
   toPage,
   updateRecord,
 } from "../../lib/records";
-import { optionalCountryCode, optionalEmail, optionalText, toColumns } from "../../lib/validation";
+import { toColumns } from "../../lib/validation";
 import { getAuth } from "../../middleware/auth";
 import { getMembership, requireRole } from "../../middleware/organization";
 
 // Customers and suppliers have the same fields and behaviour.
-
-const partySchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(200),
-  contactName: optionalText(200),
-  email: optionalEmail(),
-  phone: optionalText(40),
-  addressLine1: optionalText(200),
-  addressLine2: optionalText(200),
-  postalCode: optionalText(20),
-  city: optionalText(100),
-  countryCode: optionalCountryCode(),
-  notes: optionalText(2000),
-});
 
 const partyColumnMap = {
   name: "name",
@@ -82,7 +69,7 @@ export function createPartyRouter(table: "customers" | "suppliers", label: strin
 
   router.patch("/:id", async (request, response) => {
     const { organizationId } = getMembership(request);
-    const body = partySchema.partial().parse(request.body);
+    const body = partyUpdateSchema.parse(request.body);
 
     const row = await updateRecord<PartyRow>(
       records,

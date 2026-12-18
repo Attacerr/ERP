@@ -1,6 +1,9 @@
 // Row shapes as stored in Postgres (snake_case) and the camelCase shapes the
 // API returns. Keep these in sync with supabase/migrations.
 
+// Type-only: contracts.ts imports productKinds from this file at runtime.
+import type { PartyResponse, ProductResponse } from "./contracts";
+
 export const organizationRoles = ["owner", "admin", "member"] as const;
 export type OrganizationRole = (typeof organizationRoles)[number];
 
@@ -111,7 +114,7 @@ export const toInvite = (row: OrganizationInviteRow) => ({
   expiresAt: row.expires_at,
 });
 
-export const toParty = (row: PartyRow) => ({
+export const toParty = (row: PartyRow): PartyResponse => ({
   id: row.id,
   name: row.name,
   contactName: row.contact_name,
@@ -128,7 +131,7 @@ export const toParty = (row: PartyRow) => ({
   updatedAt: row.updated_at,
 });
 
-export const toProduct = (row: ProductRow) => ({
+export const toProduct = (row: ProductRow): ProductResponse => ({
   id: row.id,
   kind: row.kind,
   name: row.name,
