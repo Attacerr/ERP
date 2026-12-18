@@ -34,6 +34,6 @@ export function toPage<Row, Item>(
 ): Page<Item> {
   return {
     items: rows.slice(0, limit).map(map),
-    nextOffset: rows.length > limit ? offset + limit : null,
+    nextOffset: rows.length >= limit ? offset + limit : null,
   };
 }
