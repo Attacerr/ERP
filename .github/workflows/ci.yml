@@ -92,9 +92,28 @@ jobs:
           fi
           echo "No breaking changes for any app version"
 
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Settings and exclusions live in backend/.squawk.toml. While every
+      # migration is excluded nothing is left to lint, which squawk otherwise
+      # reports as an error.
+      - name: Lint migrations
+        run: npx --yes squawk-cli@2.75.0 --no-error-on-unmatched-pattern supabase/migrations/*.sql
+
   deploy:
     name: Deploy
-    needs: [backend, app, contract]
+    needs: [backend, app, contract, migrations]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     defaults:
