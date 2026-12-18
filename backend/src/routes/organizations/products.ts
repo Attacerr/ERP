@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { productSchema, productUpdateSchema } from "../../lib/contracts";
 import { productColumns, productKinds, toProduct, type ProductRow } from "../../lib/models";
 import {
   getRecord,
@@ -10,7 +11,7 @@ import {
   toPage,
   updateRecord,
 } from "../../lib/records";
-import { optionalText, toColumns } from "../../lib/validation";
+import { toColumns } from "../../lib/validation";
 import { getAuth } from "../../middleware/auth";
 import { getMembership, requireRole } from "../../middleware/organization";
 
@@ -18,19 +19,6 @@ import { getMembership, requireRole } from "../../middleware/organization";
 export const productsRouter = Router();
 
 const records = { table: "products", columns: productColumns, label: "Product" };
-
-const productSchema = z.object({
-  kind: z.enum(productKinds).default("product"),
-  name: z.string().trim().min(1, "Name is required").max(200),
-  description: optionalText(2000),
-  unit: z.string().trim().min(1, "Unit is required").max(20).default("pcs"),
-  unitPriceMinor: z
-    .number()
-    .int("Price must be a whole number of minor units")
-    .min(0, "Price can't be negative")
-    .max(100_000_000_000),
-  sku: optionalText(64),
-});
 
 const productColumnMap = {
   kind: "kind",
@@ -82,14 +70,7 @@ productsRouter.get("/:id", async (request, response) => {
 
 productsRouter.patch("/:id", async (request, response) => {
   const { organizationId } = getMembership(request);
-  // .partial() keeps defaults, so strip them: only send what the client sent.
-  const body = productSchema
-    .extend({
-      kind: z.enum(productKinds),
-      unit: z.string().trim().min(1, "Unit is required").max(20),
-    })
-    .partial()
-    .parse(request.body);
+  const body = productUpdateSchema.parse(request.body);
 
   const row = await updateRecord<ProductRow>(
     records,
