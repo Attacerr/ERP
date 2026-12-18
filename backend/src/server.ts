@@ -1,6 +1,8 @@
+import { join } from "node:path";
 import cors from "cors";
 import express from "express";
 import { config } from "./config";
+import { readSupportedAppVersions, requireSupportedAppVersion } from "./middleware/appVersion";
 import { requireAuth } from "./middleware/auth";
 import { errorHandler } from "./middleware/errorHandler";
 import { invitesRouter } from "./routes/invites";
@@ -38,9 +40,15 @@ app.get("/health/supabase", async (_request, response) => {
   response.json({ status: "ok" });
 });
 
-app.use("/me", requireAuth, meRouter);
-app.use("/organizations", requireAuth, organizationsRouter);
-app.use("/invites", requireAuth, invitesRouter);
+// backend/contracts, from both src/ (tsx) and dist/ (node).
+const supportedAppVersions = readSupportedAppVersions(join(__dirname, "..", "contracts"));
+console.log(`Supported app versions: ${[...supportedAppVersions].join(", ")}`);
+const appVersion = requireSupportedAppVersion(supportedAppVersions);
+
+// /health stays outside the version check so the deploy smoke test works.
+app.use("/me", appVersion, requireAuth, meRouter);
+app.use("/organizations", appVersion, requireAuth, organizationsRouter);
+app.use("/invites", appVersion, requireAuth, invitesRouter);
 
 app.use((_request, response) => {
   response

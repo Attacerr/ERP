@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, ApiError, getErrorMessage } from '@/lib/api';
+import { api, ApiError, getErrorMessage, onUpdateRequired } from '@/lib/api';
 import { queryClient } from '@/lib/queryClient';
 import { supabase } from '@/lib/supabase';
 import type { Account, Membership } from '@/lib/types';
@@ -20,8 +20,16 @@ import type { Account, Membership } from '@/lib/types';
  * - onboarding: signed in, but not a member of any organization yet
  * - ready:      signed in with an organization
  * - error:      signed in, but the account could not be loaded (e.g. API down)
+ * - updateRequired: the API no longer supports this app version. Overrides
+ *                   every other status until the app is updated.
  */
-export type AuthStatus = 'loading' | 'signedOut' | 'onboarding' | 'ready' | 'error';
+export type AuthStatus =
+  | 'loading'
+  | 'signedOut'
+  | 'onboarding'
+  | 'ready'
+  | 'error'
+  | 'updateRequired';
 
 interface AuthState {
   status: AuthStatus;
@@ -51,6 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     error: null,
   });
   const sessionRef = useRef<Session | null>(null);
+  // Kept apart from `state` so no later state change can clear it.
+  const [updateRequired, setUpdateRequired] = useState<string | null>(null);
+
+  // Any API call can learn that this version is no longer supported.
+  useEffect(() => onUpdateRequired((error) => setUpdateRequired(error.message)), []);
 
   const loadAccount = useCallback(async (session: Session) => {
     const isCurrent = () => sessionRef.current?.user.id === session.user.id;
@@ -116,11 +129,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       ...state,
+      ...(updateRequired !== null && { status: 'updateRequired' as const, error: updateRequired }),
       membership: state.account?.memberships[0] ?? null,
       refreshAccount,
       signOut,
     }),
-    [state, refreshAccount, signOut],
+    [state, updateRequired, refreshAccount, signOut],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

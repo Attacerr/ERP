@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { config } from '@/config';
 import { supabase } from '@/lib/supabase';
 import type {
@@ -51,6 +52,24 @@ function toQueryString(query: Record<string, QueryValue> = {}) {
   return params.length > 0 ? `?${params.join('&')}` : '';
 }
 
+/** This build's version (app.json), sent so the API can turn away old versions. */
+const appVersion = Constants.expoConfig?.version;
+
+type UpdateRequiredListener = (error: ApiError) => void;
+const updateRequiredListeners = new Set<UpdateRequiredListener>();
+
+/**
+ * Called when the API says this app version is no longer supported. Any
+ * request can get that answer, so request() reports it here (AuthProvider
+ * listens) as well as throwing it to the caller.
+ */
+export function onUpdateRequired(listener: UpdateRequiredListener) {
+  updateRequiredListeners.add(listener);
+  return () => {
+    updateRequiredListeners.delete(listener);
+  };
+}
+
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const accessToken =
     options.accessToken ?? (await supabase.auth.getSession()).data.session?.access_token;
@@ -61,6 +80,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
+        ...(appVersion && { 'X-App-Version': appVersion }),
         ...(options.body !== undefined && { 'Content-Type': 'application/json' }),
         ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       },
@@ -77,12 +97,16 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const json = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new ApiError(
+    const error = new ApiError(
       response.status,
       json?.error?.code ?? 'unknown_error',
       json?.error?.message ?? `Request failed (${response.status})`,
       json?.error?.issues ?? [],
     );
+    if (error.code === 'app_update_required') {
+      updateRequiredListeners.forEach((listener) => listener(error));
+    }
+    throw error;
   }
 
   return json as T;

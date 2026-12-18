@@ -39,6 +39,7 @@ const homeFor: Record<AuthStatus, Href> = {
   signedOut: '/sign-in',
   onboarding: '/onboarding',
   error: '/connection-error',
+  updateRequired: '/update-required',
   ready: '/',
 };
 
@@ -68,6 +69,10 @@ function RootNavigator() {
 
       <Stack.Protected guard={status === 'error'} redirectTo={home}>
         <Stack.Screen name="connection-error" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={status === 'updateRequired'} redirectTo={home}>
+        <Stack.Screen name="update-required" />
       </Stack.Protected>
 
       <Stack.Protected guard={status === 'loading' || status === 'signedOut'} redirectTo={home}>
