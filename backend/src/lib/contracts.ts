@@ -60,7 +60,7 @@ export const productResponseSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   unit: z.string(),
-  unitPriceMinor: z.number(),
+  priceMinor: z.number(),
   sku: z.string().nullable(),
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
