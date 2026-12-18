@@ -45,3 +45,49 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  deploy:
+    name: Deploy
+    needs: [backend, app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Link Supabase project
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.PRODUCTION_PROJECT_ID }}
+        run: npx --yes supabase@3.7.0 link --project-ref "$SUPABASE_PROJECT_REF"
+
+      - name: Apply database migrations
+        run: npx --yes supabase@3.7.0 db push --remote --yes
+
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+
+      - name: Smoke test
+        env:
+          HEALTH_URL: https://erp-bryy.onrender.com/health/supabase
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent --max-time 10 "$HEALTH_URL" | grep -q '"status":"ok"'; then
+              echo "Backend and Supabase are healthy"
+              exit 0
+            fi
+            echo "Not healthy yet (attempt $attempt/40), retrying in 15 seconds"
+            sleep 15
+          done
+          echo "Backend did not report healthy within 10 minutes"
+          exit 1
+
