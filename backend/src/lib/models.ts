@@ -134,7 +134,7 @@ export const toProduct = (row: ProductRow) => ({
   name: row.name,
   description: row.description,
   unit: row.unit,
-  unitPriceMinor: Number(row.unit_price_minor),
+  priceMinor: Number(row.unit_price_minor),
   sku: row.sku,
   archivedAt: row.archived_at,
   createdAt: row.created_at,
