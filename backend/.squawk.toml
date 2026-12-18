@@ -1,0 +1,24 @@
+# Squawk lints new migrations for changes that are unsafe on a live database.
+# Run from backend/: npx --yes squawk-cli@2.75.0 supabase/migrations/*.sql
+
+# Supabase runs each migration file in a transaction.
+assume_in_transaction = true
+
+# Already applied before linting was added; only new migrations are checked.
+excluded_paths = [
+  "supabase/migrations/0001_profiles_organizations.sql",
+  "supabase/migrations/0002_master_data.sql",
+  "supabase/migrations/0003_quotes_invoices.sql",
+  "supabase/migrations/0004_document_lists.sql",
+  "supabase/migrations/0005_expenses_dashboard.sql",
+]
+
+# Lock and style rules that don't fit this project's scale and conventions.
+excluded_rules = [
+  "prefer-robust-stmts",
+  "require-lock-timeout",
+  "require-statement-timeout",
+  "require-concurrent-index-creation",
+  "ban-char-field",
+  "prefer-bigint-over-int",
+]
